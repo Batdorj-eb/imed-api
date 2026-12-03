@@ -192,8 +192,59 @@ async function migrate() {
     END $$
   `);
 
+  await client.query(`
+    CREATE TABLE IF NOT EXISTS stock_rows (
+      id SERIAL PRIMARY KEY,
+      product_id INT NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+      batch_no VARCHAR(100) NOT NULL,
+      barcode VARCHAR(64) NOT NULL,
+      registration_no VARCHAR(64) NOT NULL,
+      quantity NUMERIC(14,3) NOT NULL CHECK (quantity >= 0),
+      unit_price NUMERIC(14,2) NOT NULL CHECK (unit_price >= 0),
+      origin VARCHAR(20) NOT NULL DEFAULT 'IMPORTED' CHECK (origin IN ('DOMESTIC', 'IMPORTED')),
+      expiry_date DATE,
+      manufacture_date DATE,
+      branch_no VARCHAR(32) NOT NULL DEFAULT '',
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE (product_id, barcode, batch_no)
+    )
+  `);
+
+  await client.query(`
+    CREATE TABLE IF NOT EXISTS stock_submissions (
+      id SERIAL PRIMARY KEY,
+      balance_date DATE NOT NULL,
+      idempotency_key VARCHAR(120) NOT NULL UNIQUE,
+      remote_batch_id INT,
+      status VARCHAR(20) NOT NULL,
+      row_total INT NOT NULL DEFAULT 0,
+      message TEXT NOT NULL DEFAULT '',
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+
+  await client.query(`
+    DO $$ BEGIN
+      IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'stock_rows_updated_at') THEN
+        CREATE TRIGGER stock_rows_updated_at BEFORE UPDATE ON stock_rows
+        FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+      END IF;
+    END $$
+  `);
+
+  await client.query(`
+    DO $$ BEGIN
+      IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'stock_submissions_updated_at') THEN
+        CREATE TRIGGER stock_submissions_updated_at BEFORE UPDATE ON stock_submissions
+        FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+      END IF;
+    END $$
+  `);
+
   console.log("Migration complete!");
-  console.log("Tables: users, products, product_features, product_specifications, information_items, product_inquiries");
+  console.log("Tables: users, products, product_features, product_specifications, information_items, product_inquiries, stock_rows, stock_submissions");
 
   await client.end();
 }

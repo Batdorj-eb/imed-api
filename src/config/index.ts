@@ -26,4 +26,11 @@ export const config = {
     pass: process.env.SMTP_PASS || "",
     from: process.env.MAIL_FROM || process.env.SMTP_USER || "noreply@imed-tech.mn",
   },
+
+  pmd: {
+    stockUrl: process.env.PMD_API_URL || "https://pmd.hdc.gov.mn/api/v1/integration/stock",
+    apiKey: process.env.PMD_API_KEY || "",
+    orgRegNo: process.env.PMD_ORG_REG_NO || "",
+    orgType: process.env.PMD_ORG_TYPE || "SUPPLIER",
+  },
 };

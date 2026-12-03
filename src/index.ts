@@ -7,6 +7,7 @@ import { userRoutes } from "./routes/users.js";
 import { uploadRoutes } from "./routes/upload.js";
 import { informationRoutes } from "./routes/information.js";
 import { inquiryRoutes } from "./routes/inquiries.js";
+import { stockRoutes } from "./routes/stock.js";
 import path from "path";
 
 const app = express();
@@ -25,6 +26,7 @@ app.use("/api/products", productRoutes);
 app.use("/api/upload", uploadRoutes);
 app.use("/api/information", informationRoutes);
 app.use("/api/inquiries", inquiryRoutes);
+app.use("/api/stock", stockRoutes);
 
 app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   console.error(err);
