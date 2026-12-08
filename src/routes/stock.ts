@@ -15,7 +15,7 @@ const dateField = z
 
 const rowSchema = z.object({
   product_id: z.coerce.number().int().positive(),
-  batch_no: z.string().trim().min(1, "Цувралын дугаар заавал").max(100),
+  batch_no: z.string().trim().max(100).optional().default(""),
   barcode: z.string().trim().min(1, "Зураасан код заавал").max(64),
   registration_no: z.string().trim().min(1, "Бүртгэлийн дугаар заавал").max(64),
   quantity: z.coerce.number().nonnegative("Үлдэгдэл 0-ээс бага байж болохгүй"),
@@ -309,7 +309,7 @@ stockRoutes.post("/send", authenticate, authorize("editor"), async (_req: Reques
     };
     const extra = extraFieldError(input, type);
     if (extra) {
-      res.status(400).json({ error: `${row.product_name} / ${row.batch_no}: ${extra}` });
+      res.status(400).json({ error: `${row.product_name}: ${extra}` });
       return;
     }
   }
@@ -323,10 +323,10 @@ stockRoutes.post("/send", authenticate, authorize("editor"), async (_req: Reques
       item_type: "DEVICE",
       registration_no: row.registration_no,
       barcode: row.barcode,
-      batch_no: row.batch_no,
       quantity: Number(row.quantity),
       unit_price: Number(row.unit_price),
     };
+    if (row.batch_no) item.batch_no = row.batch_no;
     if (row.branch_no) item.branch_no = row.branch_no;
     if (row.expiry_date) item.expiry_date = row.expiry_date;
     if (row.manufacture_date) item.manufacture_date = row.manufacture_date;
